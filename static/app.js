@@ -939,7 +939,8 @@
         body: JSON.stringify(state)
       });
 
-      if (response.ok) {
+      const ct = response.headers.get('content-type') || '';
+      if (response.ok && ct.includes('spreadsheetml')) {
         const blob = await response.blob();
         downloadBlob(blob);
         showToast('🎉 Excel downloaded via backend engine!');
@@ -1037,41 +1038,53 @@
         { key: 'U', width: 8.9 }
       ];
 
-      for (let r = 1; r <= 6; r++) ws.getRow(r).height = 13.5;
+      ws.getRow(1).height = 14;
+      ws.getRow(2).height = 26;
+      ws.getRow(3).height = 21;
+      ws.getRow(4).height = 21;
+      ws.getRow(5).height = 21;
+      ws.getRow(6).height = 14;
       ws.getRow(7).height = 21.75;
       ws.getRow(8).height = 21.75;
 
       if (logoId !== null) {
         ws.addImage(logoId, {
-          tl: { col: 10, row: 0 },
-          ext: { width: 195, height: 100 }
+          tl: { col: 10.6, row: 0.1 },
+          ext: { width: 163, height: 103 }
         });
       }
 
       ws.getCell('C2').value = 'Expense Report';
       ws.getCell('C2').font = { name: 'Trebuchet MS', bold: true, size: 20 };
+      ws.getCell('C2').alignment = centerAlign;
       ws.mergeCells('C2:G2');
 
       ws.getCell('C3').value = 'Employee Name';
       ws.getCell('C3').font = { name: 'Trebuchet MS', bold: true, size: 16 };
+      ws.getCell('C3').alignment = centerAlign;
       ws.mergeCells('C3:D3');
       ws.getCell('E3').value = emp;
       ws.getCell('E3').font = { name: 'Trebuchet MS', bold: true, size: 14 };
+      ws.getCell('E3').alignment = centerAlign;
       ws.mergeCells('E3:G3');
 
       ws.getCell('C4').value = 'Reporting Manager';
       ws.getCell('C4').font = { name: 'Trebuchet MS', bold: true, size: 16 };
+      ws.getCell('C4').alignment = centerAlign;
       ws.mergeCells('C4:D4');
       ws.getCell('E4').value = mgr;
       ws.getCell('E4').font = { name: 'Trebuchet MS', bold: true, size: 14 };
+      ws.getCell('E4').alignment = centerAlign;
       ws.mergeCells('E4:G4');
 
       ws.getCell('C5').value = 'Month of Expenses';
       ws.getCell('C5').font = { name: 'Trebuchet MS', bold: true, size: 16 };
+      ws.getCell('C5').alignment = centerAlign;
       ws.mergeCells('C5:D5');
       ws.getCell('E5').value = monthDt;
       ws.getCell('E5').numFmt = 'mmm-yy';
       ws.getCell('E5').font = { name: 'Trebuchet MS', bold: true, size: 14 };
+      ws.getCell('E5').alignment = centerAlign;
       ws.mergeCells('E5:G5');
 
       const h7 = {
