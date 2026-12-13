@@ -968,95 +968,139 @@
     const emp = state.employeeName || 'Sai Krishna Meesala';
     const mgr = state.reportingManager || 'Kedar Narvekar';
     const cust = state.customerName || 'NOVAMESH, COFORGE';
-    const month = state.monthOfExpenses || '2026-10-10';
+    const monthStr = state.monthOfExpenses || '2026-10-10';
 
-    const solidFill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'D9D9D9' }
+    const parseDateObj = (str) => {
+      if (!str) return new Date();
+      const parts = String(str).split('-').map(Number);
+      if (parts.length === 3) {
+        if (parts[0] > 1000) return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+        return new Date(Date.UTC(parts[2], parts[1] - 1, parts[0]));
+      }
+      return new Date();
     };
-    const thinBorder = {
-      top: { style: 'thin', color: { argb: 'A0A0A0' } },
-      left: { style: 'thin', color: { argb: 'A0A0A0' } },
-      bottom: { style: 'thin', color: { argb: 'A0A0A0' } },
-      right: { style: 'thin', color: { argb: 'A0A0A0' } }
-    };
+
+    const monthDt = parseDateObj(monthStr);
+
+    // Try fetching Meganet logo for ExcelJS fallback
+    let logoId = null;
+    try {
+      const logoRes = await fetch('/meganet_logo.png');
+      if (logoRes.ok) {
+        const logoBuf = await logoRes.arrayBuffer();
+        logoId = wb.addImage({ buffer: logoBuf, extension: 'png' });
+      }
+    } catch (e) {
+      console.warn('Logo fetch skipped:', e);
+    }
+
+    const yellowFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFE598' } };
+    const peachFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF7CAAC' } };
+    const firstTotalFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4B083' } };
+
+    const thinSide = { style: 'thin', color: { argb: 'FF000000' } };
+    const medSide = { style: 'medium', color: { argb: 'FF000000' } };
+    const cellBorder = { top: thinSide, left: thinSide, bottom: thinSide, right: thinSide };
+    const headerBorder = { top: medSide, left: thinSide, bottom: medSide, right: thinSide };
+    const boxBorder = { top: medSide, left: medSide, bottom: medSide, right: medSide };
+
     const centerAlign = { vertical: 'middle', horizontal: 'center' };
+    const centerWrap = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    const leftAlign = { vertical: 'middle', horizontal: 'left' };
 
     state.days.forEach((day, dayIdx) => {
       const sheetTitle = (day.sheetName || day.date || `Day ${dayIdx + 1}`).replace(/[\/\\:?*\[\]]/g, '-').slice(0, 31);
       const ws = wb.addWorksheet(sheetTitle);
+      const dayDt = parseDateObj(day.date);
 
       ws.columns = [
-        { key: 'A', width: 4 },
-        { key: 'B', width: 8 },
-        { key: 'C', width: 14 },
-        { key: 'D', width: 22 },
-        { key: 'E', width: 36 },
-        { key: 'F', width: 36 },
-        { key: 'G', width: 14 },
-        { key: 'H', width: 10 },
-        { key: 'I', width: 45 },
-        { key: 'J', width: 10 },
+        { key: 'A', width: 3.4 },
+        { key: 'B', width: 6.1 },
+        { key: 'C', width: 12.1 },
+        { key: 'D', width: 21.6 },
+        { key: 'E', width: 43.9 },
+        { key: 'F', width: 58.9 },
+        { key: 'G', width: 12.7 },
+        { key: 'H', width: 8.4 },
+        { key: 'I', width: 64.1 },
+        { key: 'J', width: 9.1 },
         { key: 'K', width: 10 },
         { key: 'L', width: 10 },
         { key: 'M', width: 10 },
         { key: 'N', width: 10 },
         { key: 'O', width: 10 },
         { key: 'P', width: 10 },
-        { key: 'Q', width: 12 },
-        { key: 'R', width: 10 },
-        { key: 'S', width: 10 },
-        { key: 'T', width: 10 },
-        { key: 'U', width: 12 }
+        { key: 'Q', width: 18.9 },
+        { key: 'R', width: 7.0 },
+        { key: 'S', width: 7.0 },
+        { key: 'T', width: 7.0 },
+        { key: 'U', width: 8.9 }
       ];
 
+      for (let r = 1; r <= 6; r++) ws.getRow(r).height = 13.5;
+      ws.getRow(7).height = 21.75;
+      ws.getRow(8).height = 21.75;
+
+      if (logoId !== null) {
+        ws.addImage(logoId, {
+          tl: { col: 10, row: 0 },
+          ext: { width: 195, height: 100 }
+        });
+      }
+
       ws.getCell('C2').value = 'Expense Report';
-      ws.getCell('C2').font = { bold: true, size: 14 };
+      ws.getCell('C2').font = { name: 'Trebuchet MS', bold: true, size: 20 };
       ws.mergeCells('C2:G2');
 
       ws.getCell('C3').value = 'Employee Name';
-      ws.getCell('C3').font = { bold: true };
+      ws.getCell('C3').font = { name: 'Trebuchet MS', bold: true, size: 16 };
       ws.mergeCells('C3:D3');
       ws.getCell('E3').value = emp;
+      ws.getCell('E3').font = { name: 'Trebuchet MS', bold: true, size: 14 };
       ws.mergeCells('E3:G3');
 
       ws.getCell('C4').value = 'Reporting Manager';
-      ws.getCell('C4').font = { bold: true };
+      ws.getCell('C4').font = { name: 'Trebuchet MS', bold: true, size: 16 };
       ws.mergeCells('C4:D4');
       ws.getCell('E4').value = mgr;
+      ws.getCell('E4').font = { name: 'Trebuchet MS', bold: true, size: 14 };
       ws.mergeCells('E4:G4');
 
       ws.getCell('C5').value = 'Month of Expenses';
-      ws.getCell('C5').font = { bold: true };
+      ws.getCell('C5').font = { name: 'Trebuchet MS', bold: true, size: 16 };
       ws.mergeCells('C5:D5');
-      ws.getCell('E5').value = month;
+      ws.getCell('E5').value = monthDt;
+      ws.getCell('E5').numFmt = 'mmm-yy';
+      ws.getCell('E5').font = { name: 'Trebuchet MS', bold: true, size: 14 };
       ws.mergeCells('E5:G5');
 
       const h7 = {
         B: 'Sr. No', C: 'DATE\nDD-MM-YYYY', D: 'Customer Name', E: 'From', F: 'To',
-        G: 'Total KM For Car/Bike', I: 'Purpose of Travel /\nIssue Description',
+        G: 'Total KM For Car/Bike ', I: 'Purpose of Travel / \nIssue Description',
         J: 'Lodging', K: 'Transportation', R: 'Food Allownaces/others', U: 'TOTAL'
       };
+      for (let colCode = 66; colCode <= 85; colCode++) {
+        const colLtr = String.fromCharCode(colCode);
+        const c7 = ws.getCell(`${colLtr}7`);
+        const c8 = ws.getCell(`${colLtr}8`);
+        c7.fill = colLtr === 'U' ? peachFill : yellowFill;
+        c8.fill = colLtr === 'U' ? peachFill : yellowFill;
+        c7.font = { name: 'Trebuchet MS', bold: true, size: 10 };
+        c8.font = { name: 'Trebuchet MS', bold: true, size: 10 };
+        c7.alignment = centerWrap;
+        c8.alignment = centerWrap;
+        c7.border = headerBorder;
+        c8.border = headerBorder;
+      }
       Object.keys(h7).forEach(col => {
-        const cell = ws.getCell(`${col}7`);
-        cell.value = h7[col];
-        cell.font = { bold: true };
-        cell.fill = solidFill;
-        cell.alignment = centerAlign;
-        cell.border = thinBorder;
+        ws.getCell(`${col}7`).value = h7[col];
       });
 
       const h8 = {
         G: 'Car/Bike', H: 'KM', K: 'Flight', L: 'Bus', M: 'Auto', N: 'Taxi', O: 'Bike', P: 'Car', Q: 'Train'
       };
       Object.keys(h8).forEach(col => {
-        const cell = ws.getCell(`${col}8`);
-        cell.value = h8[col];
-        cell.font = { bold: true };
-        cell.fill = solidFill;
-        cell.alignment = centerAlign;
-        cell.border = thinBorder;
+        ws.getCell(`${col}8`).value = h8[col];
       });
 
       ['B7:B8', 'C7:C8', 'D7:D8', 'E7:E8', 'F7:F8', 'G7:H7', 'I7:I8', 'J7:J8', 'K7:Q7', 'R7:T8', 'U7:U8'].forEach(m => {
@@ -1064,129 +1108,148 @@
       });
 
       const logs = day.legs || [];
-      let currRow = 9;
+      const totalDataRows = Math.max(11, logs.length);
       let daySubtotal = 0;
 
-      logs.forEach((log, idx) => {
-        const r = currRow;
-        const amt = Number(log.amount) || 0;
-        daySubtotal += amt;
-
-        ws.getCell(`B${r}`).value = idx + 1;
-        ws.getCell(`C${r}`).value = day.date;
-        ws.getCell(`D${r}`).value = cust;
-        ws.getCell(`E${r}`).value = log.from || '';
-        ws.getCell(`F${r}`).value = log.to || '';
-        ws.getCell(`I${r}`).value = log.purpose || '';
-
-        const mode = (log.mode || '').toLowerCase();
-        if (mode === 'bike') {
-          ws.getCell(`G${r}`).value = 'Bike';
-          if (log.km) ws.getCell(`H${r}`).value = Number(log.km);
-          ws.getCell(`O${r}`).value = amt;
-        } else if (mode === 'car') {
-          ws.getCell(`G${r}`).value = 'Car';
-          if (log.km) ws.getCell(`H${r}`).value = Number(log.km);
-          ws.getCell(`P${r}`).value = amt;
-        } else if (mode === 'bus') {
-          ws.getCell(`L${r}`).value = amt;
-        } else if (mode === 'auto') {
-          ws.getCell(`M${r}`).value = amt;
-        } else if (mode === 'train') {
-          ws.getCell(`Q${r}`).value = amt;
-        } else if (mode === 'flight') {
-          ws.getCell(`K${r}`).value = amt;
-        } else if (mode === 'taxi') {
-          ws.getCell(`N${r}`).value = amt;
-        } else if (mode === 'lodging') {
-          ws.getCell(`J${r}`).value = amt;
-        } else {
-          ws.getCell(`R${r}`).value = amt;
-        }
-
+      for (let idx = 0; idx < totalDataRows; idx++) {
+        const r = 9 + idx;
+        ws.getRow(r).height = 25.5;
         ws.mergeCells(`R${r}:T${r}`);
-        ws.getCell(`U${r}`).value = amt;
 
         for (let colCode = 66; colCode <= 85; colCode++) {
           const colLtr = String.fromCharCode(colCode);
           const cell = ws.getCell(`${colLtr}${r}`);
-          cell.border = thinBorder;
-          if (['D', 'E', 'F', 'I'].includes(colLtr)) {
-            cell.alignment = { vertical: 'middle', horizontal: 'left' };
-          } else {
-            cell.alignment = centerAlign;
+          cell.font = { name: 'Trebuchet MS', size: 10 };
+          cell.border = cellBorder;
+          cell.alignment = centerAlign;
+          if (colLtr === 'U') {
+            cell.fill = idx === 0 ? firstTotalFill : peachFill;
+            cell.numFmt = '_(* #,##0.00_);_(* \\(#,##0.00\\);_(* \\-??_);_(@_)';
+          } else if (['K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R'].includes(colLtr)) {
+            cell.numFmt = '#,##0.00';
           }
         }
 
-        currRow++;
-      });
+        if (idx < logs.length) {
+          const log = logs[idx];
+          const amt = Number(log.amount) || 0;
+          daySubtotal += amt;
 
-      currRow += 2;
+          ws.getCell(`B${r}`).value = idx + 1;
+          ws.getCell(`C${r}`).value = dayDt;
+          ws.getCell(`C${r}`).numFmt = '[$-409]d/mmm/yy';
+          ws.getCell(`D${r}`).value = cust;
+          ws.getCell(`E${r}`).value = log.from || '';
+          ws.getCell(`F${r}`).value = log.to || '';
+          ws.getCell(`I${r}`).value = log.purpose || '';
 
-      ws.getCell(`Q${currRow}`).value = 'SUBTOTAL';
-      ws.getCell(`Q${currRow}`).font = { bold: true };
-      ws.mergeCells(`Q${currRow}:T${currRow}`);
-      ws.getCell(`U${currRow}`).value = daySubtotal;
-      ws.getCell(`U${currRow}`).font = { bold: true };
-      ws.getCell(`U${currRow}`).fill = solidFill;
-      ws.getCell(`U${currRow}`).alignment = centerAlign;
-      ws.getCell(`U${currRow}`).border = thinBorder;
-      currRow++;
+          const mode = (log.mode || '').toLowerCase();
+          if (mode === 'bike') {
+            ws.getCell(`G${r}`).value = 'Bike';
+            if (log.km) ws.getCell(`H${r}`).value = Number(log.km);
+            ws.getCell(`O${r}`).value = amt;
+          } else if (mode === 'car') {
+            ws.getCell(`G${r}`).value = 'Car';
+            if (log.km) ws.getCell(`H${r}`).value = Number(log.km);
+            ws.getCell(`P${r}`).value = amt;
+          } else if (mode === 'bus') {
+            ws.getCell(`L${r}`).value = amt;
+          } else if (mode === 'auto') {
+            ws.getCell(`M${r}`).value = amt;
+          } else if (mode === 'train') {
+            ws.getCell(`Q${r}`).value = amt;
+          } else if (mode === 'flight') {
+            ws.getCell(`K${r}`).value = amt;
+          } else if (mode === 'taxi') {
+            ws.getCell(`N${r}`).value = amt;
+          } else if (mode === 'lodging') {
+            ws.getCell(`J${r}`).value = amt;
+          } else {
+            ws.getCell(`R${r}`).value = amt;
+          }
+
+          ws.getCell(`U${r}`).value = amt;
+        }
+      }
+
+      // Spacer row
+      const spacerRow = 9 + totalDataRows;
+      ws.getRow(spacerRow).height = 25.5;
+      for (let colCode = 66; colCode <= 85; colCode++) {
+        const colLtr = String.fromCharCode(colCode);
+        const cell = ws.getCell(`${colLtr}${spacerRow}`);
+        cell.border = cellBorder;
+        if (colLtr === 'U') cell.fill = peachFill;
+      }
+
+      let currRow = spacerRow + 1;
+
+      const styleSummaryRow = (rowIdx, label, val, isBoldVal = false) => {
+        ws.getRow(rowIdx).height = 13.5;
+        ws.getCell(`Q${rowIdx}`).value = label;
+        ws.getCell(`Q${rowIdx}`).font = { name: 'Trebuchet MS', bold: true, size: 10 };
+        ws.getCell(`Q${rowIdx}`).alignment = centerAlign;
+        ws.mergeCells(`Q${rowIdx}:T${rowIdx}`);
+        for (let c = 17; c <= 20; c++) ws.getRow(rowIdx).getCell(c).border = cellBorder;
+        const uCell = ws.getCell(`U${rowIdx}`);
+        uCell.value = val;
+        uCell.font = { name: 'Trebuchet MS', bold: isBoldVal, size: 10 };
+        uCell.fill = peachFill;
+        uCell.alignment = centerAlign;
+        uCell.border = cellBorder;
+        uCell.numFmt = '0.00';
+      };
 
       const adv = Number(day.advances) || 0;
-      ws.getCell(`Q${currRow}`).value = 'ADVANCES';
-      ws.getCell(`Q${currRow}`).font = { bold: true };
-      ws.mergeCells(`Q${currRow}:T${currRow}`);
-      ws.getCell(`U${currRow}`).value = adv;
-      ws.getCell(`U${currRow}`).fill = solidFill;
-      ws.getCell(`U${currRow}`).alignment = centerAlign;
-      ws.getCell(`U${currRow}`).border = thinBorder;
-      currRow++;
-
       const netClaim = Math.max(0, daySubtotal - adv);
-      ws.getCell(`Q${currRow}`).value = 'TOTAL REIMBURSEMENT';
-      ws.getCell(`Q${currRow}`).font = { bold: true };
-      ws.mergeCells(`Q${currRow}:T${currRow}`);
-      ws.getCell(`U${currRow}`).value = netClaim;
-      ws.getCell(`U${currRow}`).font = { bold: true };
-      ws.getCell(`U${currRow}`).fill = solidFill;
-      ws.getCell(`U${currRow}`).alignment = centerAlign;
-      ws.getCell(`U${currRow}`).border = thinBorder;
-      currRow++;
 
+      styleSummaryRow(currRow++, 'SUBTOTAL', daySubtotal, false);
+      styleSummaryRow(currRow++, 'ADVANCES', adv, false);
+      styleSummaryRow(currRow++, 'TOTAL REIMBURSEMENT', netClaim, true);
+
+      ws.getRow(currRow).height = 13.5;
       ws.getCell(`Q${currRow}`).value = "* Don't forget to attach receipts *";
-      ws.getCell(`Q${currRow}`).font = { italic: true, bold: true, size: 10 };
+      ws.getCell(`Q${currRow}`).font = { name: 'Trebuchet MS', bold: true, size: 10 };
+      ws.getCell(`Q${currRow}`).alignment = centerAlign;
       ws.mergeCells(`Q${currRow}:U${currRow}`);
       currRow += 3;
 
+      ws.getRow(currRow).height = 13.5;
       ws.getCell(`C${currRow}`).value = 'Re Checked By';
-      ws.getCell(`C${currRow}`).font = { bold: true };
+      ws.getCell(`C${currRow}`).font = { name: 'Trebuchet MS', bold: true, size: 10 };
       ws.mergeCells(`C${currRow}:J${currRow}`);
       ws.getCell(`K${currRow}`).value = 'Date';
+      ws.getCell(`K${currRow}`).font = { name: 'Trebuchet MS', size: 10 };
       ws.getCell(`Q${currRow}`).value = 'Authorized By';
-      ws.getCell(`Q${currRow}`).font = { bold: true };
+      ws.getCell(`Q${currRow}`).font = { name: 'Trebuchet MS', bold: true, size: 10 };
       ws.mergeCells(`Q${currRow}:T${currRow}`);
       ws.getCell(`U${currRow}`).value = 'Date';
+      ws.getCell(`U${currRow}`).font = { name: 'Trebuchet MS', bold: true, size: 10 };
       currRow += 3;
 
+      ws.getRow(currRow).height = 13.5;
       ws.getCell(`C${currRow}`).value = 'Finance';
-      ws.getCell(`C${currRow}`).font = { bold: true };
-      ws.getCell(`C${currRow}`).fill = solidFill;
-      ws.mergeCells(`C${currRow}:L${currRow + 3}`);
+      ws.getCell(`C${currRow}`).font = { name: 'Trebuchet MS', bold: true, size: 10 };
+      for (let c = 3; c <= 12; c++) ws.getRow(currRow).getCell(c).fill = yellowFill;
+      ws.mergeCells(`C${currRow + 1}:L${currRow + 4}`);
       ws.getCell(`Q${currRow}`).value = 'For Office Use Only ';
-      ws.getCell(`Q${currRow}`).fill = solidFill;
-      ws.mergeCells(`Q${currRow}:U${currRow + 3}`);
+      ws.getCell(`Q${currRow}`).font = { name: 'Trebuchet MS', italic: true, size: 10 };
+      for (let c = 17; c <= 21; c++) ws.getRow(currRow).getCell(c).fill = yellowFill;
+      ws.mergeCells(`Q${currRow + 1}:U${currRow + 4}`);
       currRow += 6;
 
+      ws.getRow(currRow).height = 13.5;
       ws.getCell(`Q${currRow}`).value = 'Final Approval By';
-      ws.getCell(`Q${currRow}`).font = { bold: true };
+      ws.getCell(`Q${currRow}`).font = { name: 'Trebuchet MS', bold: true, size: 10 };
       ws.mergeCells(`Q${currRow}:T${currRow}`);
       ws.getCell(`U${currRow}`).value = 'Date';
+      ws.getCell(`U${currRow}`).font = { name: 'Trebuchet MS', size: 10 };
       currRow += 3;
 
+      ws.getRow(currRow).height = 13.5;
       ws.getCell(`Q${currRow}`).value = 'For Office Use Only ';
-      ws.getCell(`Q${currRow}`).fill = solidFill;
-      ws.mergeCells(`Q${currRow}:U${currRow + 3}`);
+      ws.getCell(`Q${currRow}`).font = { name: 'Trebuchet MS', italic: true, size: 10 };
+      for (let c = 17; c <= 20; c++) ws.getRow(currRow).getCell(c).fill = yellowFill;
     });
 
     const buffer = await wb.xlsx.writeBuffer();
