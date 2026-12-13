@@ -64,11 +64,15 @@
   const daysTabsContainer = document.getElementById('days-tabs-container');
   const btnAddDay = document.getElementById('btn-add-day');
   const activeDayDateInput = document.getElementById('active-day-date');
+  const activeDaySheetNameInput = document.getElementById('active-day-sheetname');
   const btnDeleteDay = document.getElementById('btn-delete-day');
 
   const entryCard = document.getElementById('entry-card');
   const entryCardTitle = document.getElementById('entry-card-title');
   const logCounterBadge = document.getElementById('log-counter-badge');
+  const logDateInput = document.getElementById('log-date');
+  const logCustomerInput = document.getElementById('log-customer');
+  const customersDataList = document.getElementById('customers-list');
   const logFromInput = document.getElementById('log-from');
   const logToInput = document.getElementById('log-to');
   const btnSwapLocations = document.getElementById('btn-swap-locations');
@@ -157,10 +161,14 @@
 
   function updateLocationsDataList() {
     const locSet = new Set(defaultLocations);
+    const custSet = new Set(['NOVAMESH, COFORGE']);
+    if (state.customerName) custSet.add(state.customerName.trim());
+
     state.days.forEach(d => {
       (d.legs || []).forEach(l => {
         if (l.from) locSet.add(l.from.trim());
         if (l.to) locSet.add(l.to.trim());
+        if (l.customer) custSet.add(l.customer.trim());
       });
     });
 
@@ -169,6 +177,13 @@
       const opt = document.createElement('option');
       opt.value = loc;
       locationsDataList.appendChild(opt);
+    });
+
+    customersDataList.innerHTML = '';
+    custSet.forEach(cust => {
+      const opt = document.createElement('option');
+      opt.value = cust;
+      customersDataList.appendChild(opt);
     });
   }
 
@@ -230,7 +245,14 @@
     if (!day) return;
 
     activeDayDateInput.value = day.date || '';
+    activeDaySheetNameInput.value = day.sheetName || '';
     dayAdvancesInput.value = day.advances || 0;
+
+    if (editingLogIndex === -1) {
+      logDateInput.value = day.date || '';
+      const lastLog = (day.legs && day.legs.length > 0) ? day.legs[day.legs.length - 1] : null;
+      logCustomerInput.value = (lastLog && lastLog.customer) || state.customerName || '';
+    }
 
     renderLogsTimeline();
     updateDayCalculations();
@@ -390,6 +412,9 @@
 
       const icon = modeIcons[log.mode] || '🏷️';
       const kmText = log.km ? `<span class="leg-mode-tag">(${log.km} KM)</span>` : '';
+      const logDateDisplay = log.date || day.date || '';
+      const logCustDisplay = log.customer || state.customerName || '';
+      const metaPrefix = [logDateDisplay, logCustDisplay].filter(Boolean).join(' • ');
 
       card.innerHTML = `
         <div class="drag-handle" title="Drag to reorder" data-index="${idx}">⠿</div>
@@ -401,7 +426,7 @@
             <span class="route-arrow">➔</span>
             <span>${log.to || '---'}</span>
           </div>
-          <div class="leg-purpose">${log.purpose || 'Travel expense'}</div>
+          <div class="leg-purpose">${log.purpose || 'Travel expense'}${metaPrefix ? ` · <span style="color:var(--primary);font-weight:600;">${metaPrefix}</span>` : ''}</div>
         </div>
         <div class="leg-cost-col">
           <span class="leg-amount">₹${Number(log.amount || 0).toLocaleString('en-IN')}</span>
@@ -609,6 +634,8 @@
     editingLogIndex = index;
     const log = day.legs[index];
 
+    logDateInput.value = log.date || day.date || '';
+    logCustomerInput.value = log.customer || state.customerName || '';
     logFromInput.value = log.from || '';
     logToInput.value = log.to || '';
     logPurposeInput.value = log.purpose || '';
@@ -635,6 +662,7 @@
   }
 
   function cancelEdit() {
+    const day = getActiveDay();
     editingLogIndex = -1;
     entryCard.classList.remove('is-editing');
     entryCardTitle.textContent = 'Add Travel Log';
@@ -642,6 +670,8 @@
     btnSubmitLog.className = 'btn btn-primary btn-block btn-lg';
     btnCancelEdit.classList.add('hidden');
 
+    logDateInput.value = (day && day.date) || '';
+    logCustomerInput.value = state.customerName || '';
     logFromInput.value = '';
     logToInput.value = '';
     logKmInput.value = '';
@@ -656,6 +686,8 @@
     const day = getActiveDay();
     if (!day) return;
 
+    const dateVal = logDateInput.value || day.date || '';
+    const customerVal = logCustomerInput.value.trim() || state.customerName || '';
     const fromVal = logFromInput.value.trim();
     const toVal = logToInput.value.trim();
     const purposeVal = logPurposeInput.value.trim();
@@ -668,6 +700,8 @@
     }
 
     const logData = {
+      date: dateVal,
+      customer: customerVal,
       from: fromVal,
       to: toVal,
       purpose: purposeVal || `${activeMode.toUpperCase()} Travel`,
@@ -684,6 +718,9 @@
       day.legs.push(logData);
       showToast(`✓ Log #${day.legs.length} added`);
 
+      // Keep same date & customer for rapid consecutive entries, chain From <- To
+      logDateInput.value = dateVal;
+      logCustomerInput.value = customerVal;
       logFromInput.value = toVal;
       logToInput.value = '';
       logKmInput.value = '';
@@ -733,6 +770,8 @@
     }
 
     day.legs.push({
+      date: logDateInput.value || day.date || '',
+      customer: logCustomerInput.value.trim() || state.customerName || '',
       from: 'FOOD -BreakFast,LUNCH,DINNER',
       to: 'FOOD Allowances',
       purpose: 'FOOD Allowance',
@@ -755,6 +794,8 @@
     }
 
     const last = day.legs[day.legs.length - 1];
+    logDateInput.value = last.date || day.date || '';
+    logCustomerInput.value = last.customer || state.customerName || '';
     logFromInput.value = last.to;
     logToInput.value = last.from;
     logPurposeInput.value = `Return to ${last.from}`;
@@ -809,8 +850,8 @@
       return `
         <tr>
           <td>${i + 1}</td>
-          <td>${day.date}</td>
-          <td class="text-left">${state.customerName || 'NOVAMESH, COFORGE'}</td>
+          <td>${log.date || day.date}</td>
+          <td class="text-left">${log.customer || state.customerName || 'NOVAMESH, COFORGE'}</td>
           <td class="text-left">${log.from || ''}</td>
           <td class="text-left">${log.to || ''}</td>
           <td>${isBike ? 'Bike' : (isCar ? 'Car' : '')}</td>
@@ -1146,12 +1187,14 @@
         if (idx < logs.length) {
           const log = logs[idx];
           const amt = Number(log.amount) || 0;
+          const rowDt = log.date ? parseDateObj(log.date) : dayDt;
+          const rowCust = log.customer || cust;
           daySubtotal += amt;
 
           ws.getCell(`B${r}`).value = idx + 1;
-          ws.getCell(`C${r}`).value = dayDt;
+          ws.getCell(`C${r}`).value = rowDt;
           ws.getCell(`C${r}`).numFmt = '[$-409]d/mmm/yy';
-          ws.getCell(`D${r}`).value = cust;
+          ws.getCell(`D${r}`).value = rowCust;
           ws.getCell(`E${r}`).value = log.from || '';
           ws.getCell(`F${r}`).value = log.to || '';
           ws.getCell(`I${r}`).value = log.purpose || '';
@@ -1408,10 +1451,23 @@
       const day = getActiveDay();
       if (!day) return;
       day.date = activeDayDateInput.value;
-      if (day.date.includes('-')) {
+      if (editingLogIndex === -1) {
+        logDateInput.value = day.date;
+      }
+      // Only auto-update sheetName if it's empty or follows default DD-MM-YYYY format
+      if (day.date.includes('-') && (!day.sheetName || /^\d{2}-\d{2}-\d{4}$/.test(day.sheetName))) {
         const parts = day.date.split('-');
         day.sheetName = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        activeDaySheetNameInput.value = day.sheetName;
       }
+      renderDayTabs();
+      saveState();
+    });
+
+    activeDaySheetNameInput.addEventListener('input', () => {
+      const day = getActiveDay();
+      if (!day) return;
+      day.sheetName = activeDaySheetNameInput.value;
       renderDayTabs();
       saveState();
     });

@@ -337,12 +337,54 @@ body {
 
 .active-day-controls {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  gap: 8px;
   padding-top: 6px;
   border-top: 1px dashed var(--border);
+}
+
+.sheet-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.sheet-name-inline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  flex: 1;
+  min-width: 140px;
+}
+
+.input-sheetname-clean {
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--primary);
+  outline: none;
+  width: 100%;
+}
+
+.log-meta-grid {
+  display: grid;
+  grid-template-columns: 0.9fr 1.3fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 420px) {
+  .log-meta-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .date-picker-inline {

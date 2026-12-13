@@ -179,8 +179,9 @@ def create_voucher_workbook(data, template_path=None):
         daily_subtotal = 0.0
         for idx, leg in enumerate(legs, 1):
             r = 8 + idx
+            row_dt = _parse_date(leg.get('date')) if leg.get('date') else day_dt
             ws.cell(r, 2).value = idx                           # B: Sr. No
-            ws.cell(r, 3).value = day_dt                        # C: Date
+            ws.cell(r, 3).value = row_dt                        # C: Date
             ws.cell(r, 3).number_format = '[$-409]d/mmm/yy'
             ws.cell(r, 4).value = leg.get('customer') or default_customer  # D: Customer
             ws.cell(r, 5).value = leg.get('from', '')           # E: From
